@@ -56,3 +56,35 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer components {
+  /* Status pills */
+  .status-draft {
+    @apply bg-slate-500/10 text-slate-700 dark:text-slate-300;
+  }
+  .status-in-review {
+    @apply bg-amber-500/10 text-amber-700 dark:text-amber-300;
+  }
+  .status-approved {
+    @apply bg-emerald-500/10 text-emerald-700 dark:text-emerald-300;
+  }
+  .status-rejected {
+    @apply bg-red-500/10 text-red-700 dark:text-red-300;
+  }
+
+  .version-badge {
+    @apply rounded-full px-2 py-0.5 text-xs font-medium;
+  }
+
+  .variant-card-hover {
+    @apply transition-all duration-200 hover:shadow-xl hover:scale-[1.01];
+  }
+
+  .diff-added {
+    @apply bg-emerald-500/20 text-emerald-900 dark:text-emerald-200;
+  }
+
+  .diff-removed {
+    @apply bg-red-500/20 text-red-900 dark:text-red-200 line-through;
+  }
+}

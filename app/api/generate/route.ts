@@ -7,7 +7,7 @@ const TONES = ["professional", "friendly", "formal", "conversational"] as const;
 
 function mapN8nError(status: number, body: string): string {
   if (status === 404) {
-    return "n8n webhook not found. Activate the workflow in n8n and ensure the webhook path matches N8N_WEBHOOK_URL.";
+    return "n8n webhook not found. Activate the workflow in n8n and ensure the webhook path matches N8N_BASE_WEBHOOK_URL + '/generate-content'.";
   }
   if (status === 403) {
     return "n8n returned Forbidden. Check credentials (e.g. Requesty API key) in your n8n workflow.";
@@ -73,10 +73,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Content not found or access denied." }, { status: 404 });
   }
 
-  const webhookUrl = process.env.N8N_WEBHOOK_URL;
-  if (!webhookUrl) {
+  const baseUrl = process.env.N8N_BASE_WEBHOOK_URL;
+  if (!baseUrl) {
     return NextResponse.json(
-      { error: "Variant generation is not configured (N8N_WEBHOOK_URL)." },
+      { error: "Variant generation is not configured (N8N_BASE_WEBHOOK_URL)." },
       { status: 503 }
     );
   }
@@ -93,7 +93,8 @@ export async function POST(request: NextRequest) {
 
   let res: Response;
   try {
-    res = await fetch(webhookUrl, {
+    const n8nUrl = `${baseUrl}/generate-content`;
+    res = await fetch(n8nUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),

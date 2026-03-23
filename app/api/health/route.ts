@@ -21,19 +21,19 @@ export async function GET() {
     });
   }
 
-  // n8n webhook URL
-  const webhookUrl = process.env.N8N_WEBHOOK_URL;
-  if (!webhookUrl || webhookUrl.trim() === "") {
+  // n8n base webhook URL
+  const baseUrl = process.env.N8N_BASE_WEBHOOK_URL;
+  if (!baseUrl || baseUrl.trim() === "") {
     checks.push({
       name: "n8n",
       status: "error",
-      message: "N8N_WEBHOOK_URL is not set. Add it to .env.local.",
+      message: "N8N_BASE_WEBHOOK_URL is not set. Add it to .env.local.",
     });
   } else {
     checks.push({
       name: "n8n",
       status: "ok",
-      message: "Webhook URL configured. Ensure the n8n workflow is active.",
+      message: "Base webhook URL configured. Ensure the n8n workflows are active.",
     });
   }
 

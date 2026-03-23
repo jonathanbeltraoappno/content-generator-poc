@@ -6,7 +6,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { updateContentAction } from "@/app/(dashboard)/library/actions";
+import { getCurrentUserWithRoles } from "@/lib/auth/roles";
 
 export default async function EditContentPage({
   params,
@@ -20,13 +28,23 @@ export default async function EditContentPage({
   const supabase = await createClient();
   const { data: row } = await supabase
     .from("approved_content")
-    .select("id, title, body, brand, campaign")
+    .select("id, title, body, brand_id, campaign")
     .eq("id", id)
     .single();
 
   if (!row) {
     notFound();
   }
+
+  const { brandRoles } = await getCurrentUserWithRoles();
+
+  const brandIds = Object.keys(brandRoles);
+
+  const { data: brands } = await supabase
+    .from("brands")
+    .select("id, name")
+    .in("id", brandIds.length > 0 ? brandIds : ["00000000-0000-0000-0000-000000000000"])
+    .order("name");
 
   return (
     <div>
@@ -67,13 +85,19 @@ export default async function EditContentPage({
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="brand">Brand (optional)</Label>
-                <Input
-                  id="brand"
-                  name="brand"
-                  defaultValue={row.brand ?? ""}
-                  placeholder="Brand name"
-                />
+                <Label htmlFor="brand_id">Brand</Label>
+                <Select name="brand_id" defaultValue={row.brand_id ?? ""} required>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select Brand" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {brands?.map((b) => (
+                      <SelectItem key={b.id} value={b.id}>
+                        {b.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="campaign">Campaign (optional)</Label>

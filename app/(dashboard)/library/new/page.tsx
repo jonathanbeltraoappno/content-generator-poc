@@ -10,7 +10,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { createContentAction } from "@/app/(dashboard)/library/actions";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentUserWithRoles } from "@/lib/auth/roles";
 
 export default async function NewContentPage({
   searchParams,
@@ -18,6 +27,18 @@ export default async function NewContentPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const { error: errorMessage } = await searchParams;
+
+  const supabase = await createClient();
+  const { brandRoles } = await getCurrentUserWithRoles();
+
+  const brandIds = Object.keys(brandRoles);
+
+  const { data: brands } = await supabase
+    .from("brands")
+    .select("id, name")
+    .in("id", brandIds.length > 0 ? brandIds : ["00000000-0000-0000-0000-000000000000"])
+    .order("name");
+
   return (
     <div>
       <h1 className="text-2xl font-semibold">Add approved content</h1>
@@ -56,8 +77,19 @@ export default async function NewContentPage({
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="brand">Brand (optional)</Label>
-                <Input id="brand" name="brand" placeholder="Brand name" />
+                <Label htmlFor="brand_id">Brand</Label>
+                <Select name="brand_id" required>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select Brand" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {brands?.map((b) => (
+                      <SelectItem key={b.id} value={b.id}>
+                        {b.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="campaign">Campaign (optional)</Label>

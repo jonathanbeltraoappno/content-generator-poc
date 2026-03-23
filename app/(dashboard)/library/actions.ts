@@ -7,11 +7,15 @@ import { createClient } from "@/lib/supabase/server";
 export async function createContentAction(formData: FormData) {
   const title = (formData.get("title") as string)?.trim();
   const body = (formData.get("body") as string)?.trim();
-  const brand = (formData.get("brand") as string)?.trim() || null;
+  const brand_id = (formData.get("brand_id") as string)?.trim() || null;
   const campaign = (formData.get("campaign") as string)?.trim() || null;
 
   if (!title || !body) {
     redirect("/library/new?error=" + encodeURIComponent("Title and body are required."));
+  }
+
+  if (!brand_id) {
+    redirect("/library/new?error=" + encodeURIComponent("Brand is required."));
   }
 
   const supabase = await createClient();
@@ -26,7 +30,7 @@ export async function createContentAction(formData: FormData) {
     user_id: user.id,
     title,
     body,
-    brand,
+    brand_id,
     campaign,
   });
 
@@ -44,11 +48,15 @@ export async function updateContentAction(formData: FormData) {
   }
   const title = (formData.get("title") as string)?.trim();
   const body = (formData.get("body") as string)?.trim();
-  const brand = (formData.get("brand") as string)?.trim() || null;
+  const brand_id = (formData.get("brand_id") as string)?.trim() || null;
   const campaign = (formData.get("campaign") as string)?.trim() || null;
 
   if (!title || !body) {
     redirect(`/library/${contentId}/edit?error=${encodeURIComponent("Title and body are required.")}`);
+  }
+
+  if (!brand_id) {
+    redirect(`/library/${contentId}/edit?error=${encodeURIComponent("Brand is required.")}`);
   }
 
   const supabase = await createClient();
@@ -61,7 +69,7 @@ export async function updateContentAction(formData: FormData) {
 
   const { error } = await supabase
     .from("approved_content")
-    .update({ title, body, brand, campaign })
+    .update({ title, body, brand_id, campaign })
     .eq("id", contentId)
     .eq("user_id", user.id);
 

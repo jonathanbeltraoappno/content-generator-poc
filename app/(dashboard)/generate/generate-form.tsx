@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { GenerationPresets } from "@/components/generation-presets";
+import { useBrand } from "@/components/brand-context";
 
 const CHANNELS = [
   { value: "email", label: "Email" },
@@ -31,7 +32,11 @@ const TONES = [
   { value: "conversational", label: "Conversational" },
 ];
 
-type ContentOption = { id: string; title: string };
+type ContentOption = {
+  id: string;
+  title: string;
+  brand_id: string | null;
+};
 
 export function GenerateForm({
   contentOptions,
@@ -40,6 +45,7 @@ export function GenerateForm({
   contentOptions: ContentOption[];
   className?: string;
 }) {
+  const { activeBrandId } = useBrand();
   const [contentId, setContentId] = useState<string>("");
   const [channel, setChannel] = useState<string>("");
   const [audience, setAudience] = useState<string>("");
@@ -47,6 +53,11 @@ export function GenerateForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  const filteredOptions = useMemo(() => {
+    if (!activeBrandId) return contentOptions; // Mostrar todos se não houver brand selecionada
+    return contentOptions.filter((opt) => opt.brand_id === activeBrandId);
+  }, [contentOptions, activeBrandId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,7 +105,7 @@ export function GenerateForm({
                 <SelectValue placeholder="Select content" />
               </SelectTrigger>
               <SelectContent>
-                {contentOptions.map((o) => (
+                {filteredOptions.map((o) => (
                   <SelectItem key={o.id} value={o.id}>
                     {o.title}
                   </SelectItem>
@@ -170,7 +181,7 @@ export function GenerateForm({
               </Button>
             </div>
           )}
-          <Button type="submit" disabled={loading || contentOptions.length === 0}>
+          <Button type="submit" disabled={loading || filteredOptions.length === 0}>
             {loading ? "Generating…" : "Generate variant"}
           </Button>
         </form>

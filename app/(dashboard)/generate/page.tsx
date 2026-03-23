@@ -6,7 +6,7 @@ export default async function GeneratePage() {
   const supabase = await createClient();
   const { data: items } = await supabase
     .from("approved_content")
-    .select("id, title")
+    .select("id, title, brand_id")
     .order("title");
 
   return (

@@ -2,15 +2,38 @@
 
 The app calls an n8n webhook to generate channel-appropriate variants from approved content (e.g. via Requesty/LLM).
 
-## Request (App → n8n)
+## Initial Generation Request (App → n8n)
 
 - **Method:** POST
-- **URL:** `N8N_WEBHOOK_URL` in env
+- **URL:** `N8N_BASE_WEBHOOK_URL/generate-content`
 - **Body (JSON):** `{ "baseContent", "targetAudience", "channel", "tone" }`
   - `baseContent`: string — combined approved content (title + "\n\n" + body, or body only if no title)
   - `targetAudience`: hcp | patient | internal
   - `channel`: email | web | sms
   - `tone`: professional | friendly | formal | conversational
+
+## Regeneration Request (App → n8n)
+
+- **Method:** POST
+- **URL:** `N8N_BASE_WEBHOOK_URL/regenerate-content`
+- **Body (JSON):** 
+  ```json
+  {
+    "baseContent": "string - original approved content",
+    "previousText": "string - the current variant text being revised",
+    "feedback": "string - feedback from reviewer on what to change",
+    "targetAudience": "hcp | patient | internal",
+    "channel": "email | web | sms",
+    "tone": "professional | friendly | formal | conversational",
+    "brandContext": {
+      "name": "string",
+      "description": "string",
+      "targetAudience": "string",
+      "tone": "string",
+      "categories": ["array of strings"]
+    }
+  }
+  ```
 
 ## Response (n8n → App)
 

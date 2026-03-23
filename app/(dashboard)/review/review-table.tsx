@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/table";
 import { ContentPreviewSheet } from "@/components/content-preview-sheet";
 import { updateVariantStatusAction, updateVariantStatusBulkAction } from "./actions";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 
 type Variant = {
   id: string;
@@ -30,6 +32,8 @@ type Variant = {
   generated_text: string;
   approved_content_id: string;
   sourceTitle: string;
+  last_review_feedback?: string | null;
+  last_review_score?: number | null;
 };
 
 const statusStyles: Record<string, string> = {
@@ -53,12 +57,14 @@ function StatusBadge({ status }: { status: string }) {
 
 export function ReviewTable({ variants }: { variants: Variant[] }) {
   const [previewVariant, setPreviewVariant] = useState<Variant | null>(null);
+  const [reviewHistory, setReviewHistory] = useState<any[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [channelFilter, setChannelFilter] = useState<string>("all");
   const [audienceFilter, setAudienceFilter] = useState<string>("all");
   const [toneFilter, setToneFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const router = useRouter();
 
   const filtered = useMemo(() => {
     return variants.filter((v) => {
@@ -70,6 +76,56 @@ export function ReviewTable({ variants }: { variants: Variant[] }) {
       return true;
     });
   }, [variants, statusFilter, channelFilter, audienceFilter, toneFilter, search]);
+
+  const handlePreview = async (v: Variant) => {
+    setPreviewVariant(v);
+    
+    // Fetch review history for this variant
+    const supabase = createClient();
+    const { data } = await supabase
+      .from("variant_review_events")
+      .select("*")
+      .eq("variant_id", v.id)
+      .order("created_at", { ascending: false });
+    
+    setReviewHistory(data || []);
+  };
+
+  const handleReviewSubmit = async (
+    action: "approved" | "rejected",
+    feedback: string,
+    score: number
+  ) => {
+    if (!previewVariant) return;
+
+    const formData = new FormData();
+    formData.append("variantId", previewVariant.id);
+    formData.append("status", action);
+    formData.append("feedback", feedback);
+    formData.append("score", score.toString());
+
+    await updateVariantStatusAction(formData);
+    setPreviewVariant(null);
+    router.refresh();
+  };
+
+  const handleRegenerate = async (feedback: string) => {
+    if (!previewVariant) return;
+
+    const res = await fetch(`/api/variants/${previewVariant.id}/regenerate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ feedback }),
+    });
+
+    if (res.ok) {
+      setPreviewVariant(null);
+      router.refresh();
+    } else {
+      const data = await res.json();
+      alert(data.error || "Failed to regenerate");
+    }
+  };
 
   const toggleOne = (id: string) => {
     setSelected((prev) => {
@@ -223,7 +279,7 @@ export function ReviewTable({ variants }: { variants: Variant[] }) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setPreviewVariant(v)}
+                  onClick={() => handlePreview(v)}
                 >
                   Preview
                 </Button>
@@ -281,6 +337,13 @@ export function ReviewTable({ variants }: { variants: Variant[] }) {
         audience={previewVariant?.audience}
         tone={previewVariant?.tone}
         sourceTitle={previewVariant?.sourceTitle}
+        variantId={previewVariant?.id}
+        status={previewVariant?.status}
+        lastFeedback={previewVariant?.last_review_feedback}
+        lastScore={previewVariant?.last_review_score}
+        reviewHistory={reviewHistory}
+        onReviewSubmit={handleReviewSubmit}
+        onRegenerate={handleRegenerate}
       />
     </>
   );

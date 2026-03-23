@@ -29,6 +29,11 @@ CREATE TABLE content_variants (
   status variant_status NOT NULL DEFAULT 'draft',
   generated_text TEXT NOT NULL,
   n8n_execution_id TEXT,
+  -- review snapshot fields (last human review)
+  last_review_feedback TEXT,
+  last_review_score INT,
+  last_reviewed_by UUID REFERENCES auth.users(id),
+  last_reviewed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -98,3 +103,29 @@ CREATE TRIGGER approved_content_updated_at
 CREATE TRIGGER content_variants_updated_at
   BEFORE UPDATE ON content_variants
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- Optional: review events history
+CREATE TABLE IF NOT EXISTS variant_review_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  variant_id UUID NOT NULL REFERENCES content_variants(id) ON DELETE CASCADE,
+  reviewer_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  feedback TEXT NOT NULL,
+  score INT,
+  from_status TEXT NOT NULL,
+  to_status TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE variant_review_events ENABLE ROW LEVEL SECURITY;
+
+-- Users can see review events only for variants they already have access to
+CREATE POLICY IF NOT EXISTS variant_review_events_select_own ON variant_review_events
+  FOR SELECT USING (
+    EXISTS (
+      SELECT 1 FROM content_variants cv
+      JOIN approved_content ac ON ac.id = cv.approved_content_id
+      WHERE cv.id = variant_review_events.variant_id
+        AND ac.user_id = auth.uid()
+    )
+  );
+
